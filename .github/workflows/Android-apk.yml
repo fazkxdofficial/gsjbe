@@ -4,11 +4,6 @@ on:
   workflow_dispatch: {}
   push:
     branches: [ main ]
-    paths:
-      - "project.godot"
-      - "export_presets.cfg"
-      - "**/*.gd"
-      - "**/*.tscn"
 
 jobs:
   export-apk:
@@ -26,25 +21,29 @@ jobs:
 
       - name: Install Godot & Export Templates
         run: |
+          set -e
           mkdir -p /tmp/godot ~/.local/share/godot/export_templates/${GODOT_FOLDER}
-          curl -fsSL -o /tmp/godot/godot.zip \
+          curl -fL -o /tmp/godot/godot.zip \
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           unzip -q /tmp/godot/godot.zip -d /tmp/godot
           mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
           chmod +x /usr/local/bin/godot
 
-          curl -fsSL -o /tmp/godot/templates.tpz \
+          curl -fL -o /tmp/godot/templates.tpz \
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
           mv /tmp/godot/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_FOLDER}/
+          ls -la ~/.local/share/godot/export_templates/${GODOT_FOLDER} | head -n 20
 
-      - name: Pre-heat asset import cache
-        run: godot --headless --editor --quit || true
+      - name: Warm import cache
+        run: godot --headless --editor --quit --path . || true
 
       - name: Export Android APK
         run: |
+          set -e
           mkdir -p build
-          godot --headless --export-debug "Android" build/TimeStop.apk
+          godot --headless --path . --export-debug "Android" build/TimeStop.apk
+          ls -lh build/TimeStop.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
