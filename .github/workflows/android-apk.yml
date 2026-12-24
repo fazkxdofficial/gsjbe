@@ -36,8 +36,8 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install \
             "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
           keytool -genkeypair -v \
             -keystore ~/.android/debug.keystore \
@@ -70,11 +70,24 @@ jobs:
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
           export/android/android_sdk_path = "${ANDROID_HOME}"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_password = "android"
           EOF
+
+      - name: Verify Android SDK setup
+        run: |
+          set -e
+          test -x "${JAVA_HOME}/bin/java"
+          test -x "${ANDROID_HOME}/platform-tools/adb"
+          test -f "${ANDROID_HOME}/platforms/android-35/android.jar"
+          test -f "${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+          test -f ~/.android/debug.keystore
+          java -version
+          "${ANDROID_HOME}/platform-tools/adb" version
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" version
 
       - name: Warm import cache
         run: godot --headless --editor --quit --path . || true
@@ -83,8 +96,6 @@ jobs:
         run: |
           set -e
           export PATH="${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/cmdline-tools/latest/bin:${PATH}"
-          ls -la "${ANDROID_HOME}/platform-tools/adb" ~/.android/debug.keystore
-          adb start-server || true
           mkdir -p build
           godot --headless --path . --verbose --export-debug "Android" build/TimeStop.apk
           ls -lh build/TimeStop.apk
