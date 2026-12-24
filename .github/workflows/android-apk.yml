@@ -1,0 +1,53 @@
+name: Build Godot Android APK
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ main ]
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "**/*.gd"
+      - "**/*.tscn"
+
+jobs:
+  export-apk:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.5-stable
+      GODOT_FOLDER: 4.5.stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Godot & Export Templates
+        run: |
+          mkdir -p /tmp/godot ~/.local/share/godot/export_templates/${GODOT_FOLDER}
+          curl -fsSL -o /tmp/godot/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+
+          curl -fsSL -o /tmp/godot/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_FOLDER}/
+
+      - name: Pre-heat asset import cache
+        run: godot --headless --editor --quit || true
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --export-debug "Android" build/TimeStop.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: timestop-android-apk
+          path: build/TimeStop.apk

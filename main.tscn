@@ -1,0 +1,54 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" path="res://TimeWatch.gd" id="2_watch"]
+[ext_resource type="Script" path="res://AudioTimeHook.gd" id="3_audio"]
+
+[node name="Main" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="TimeWatch" type="Node" parent="."]
+script = ExtResource("2_watch")
+
+[node name="AudioTimeHook" type="Node" parent="."]
+script = ExtResource("3_audio")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -90.0
+offset_right = 180.0
+offset_bottom = 90.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="StatusLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "State: RUNNING (timeScale = 1.0)"
+horizontal_alignment = 1
+
+[node name="ToggleTimeButton" type="Button" parent="VBoxContainer"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "Toggle Time Stop"
+
+[node name="PauseMenuButton" type="Button" parent="VBoxContainer"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "Toggle Menu Pause"
+
+[connection signal="pressed" from="VBoxContainer/ToggleTimeButton" to="." method="_on_toggle_time_pressed"]
+[connection signal="pressed" from="VBoxContainer/PauseMenuButton" to="." method="_on_pause_menu_pressed"]
