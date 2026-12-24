@@ -76,12 +76,36 @@ jobs:
           export/android/debug_keystore_password = "android"
           EOF
 
+      - name: Patch export_presets.cfg keystore paths
+        run: |
+          set -e
+          python3 - <<'PY'
+          import os
+          path = "export_presets.cfg"
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+          ks = os.path.expanduser("~/.android/debug.keystore")
+          additions = []
+          for key, val in [
+              ("keystore/debug", f'"{ks}"'),
+              ("keystore/debug_user", '"androiddebugkey"'),
+              ("keystore/debug_password", '"android"'),
+          ]:
+              if key not in text:
+                  additions.append(f'{key}={val}')
+          if additions:
+              with open(path, "a", encoding="utf-8") as f:
+                  f.write("\n" + "\n".join(additions) + "\n")
+          PY
+
       - name: Warm import cache
         run: godot --headless --editor --quit --path . || true
 
       - name: Export Android APK
         run: |
           set -e
+          export PATH="${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/cmdline-tools/latest/bin:${PATH}"
+          which adb
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/TimeStop.apk
           ls -lh build/TimeStop.apk
